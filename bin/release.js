@@ -12,8 +12,14 @@
  *                               produces both the result and coverage-summary.json
  *   2. refresh badges        -- bin/update-coverage.js writes coverage/*.svg and
  *                               the per-package badge into each README
+ *   2b. mutation score       -- bin/mutation.js runs StrykerJS on the packages
+ *                               configured in bin/stryker.conf.cjs (about a
+ *                               minute) and records the scores locally
  *   3. publish badges        -- bin/publish-badge.js force-pushes gh-pages, so the
- *                               READMEs that npm is about to pack have live images
+ *                               READMEs that npm is about to pack have live images;
+ *                               it also merges the recorded mutation scores into
+ *                               the history kept on that branch and draws the
+ *                               mutation badges from it
  *   4. commit badge refresh  -- leaves a clean tree for lerna version
  *   5. build + pack check    -- dist/ is gitignored AND `npm test` wipes it (every
  *                               package's test-common starts with `clean`, which
@@ -27,6 +33,7 @@
  *   8. verify on the registry
  *
  * Steps 1-5 GATE the release: if any fails, nothing is published.
+ * The mutation step gates on the run itself failing, not on the score.
  *
  * WHY THE PACK CHECK EXISTS:
  * dsl-framework and demeter-di ship dual entries -- `require` -> src/index.js,
@@ -73,6 +80,7 @@
  *   npm run release:check           read-only report, runs nothing
  *   node bin/release.js --skip-tests        packages only (no tests/badges)
  *   node bin/release.js --skip-badge        tests + badges, no gh-pages push
+ *   node bin/release.js --skip-mutation     do not re-measure the mutation score
  *   node bin/release.js --no-sync           do not fetch/reconcile with origin
  *   node bin/release.js --otp=123456
  *   node bin/release.js --bump=minor
@@ -87,6 +95,7 @@ const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const CHECK_ONLY = process.argv.includes('--check')
 const SKIP_TESTS = process.argv.includes('--skip-tests')
 const SKIP_BADGE = process.argv.includes('--skip-badge')
+const SKIP_MUTATION = process.argv.includes('--skip-mutation')
 const SKIP_SYNC = process.argv.includes('--no-sync')
 const OTP_ARG = process.argv.find((a) => a.startsWith('--otp='))
 const BUMP = (process.argv.find((a) => a.startsWith('--bump=')) || '--bump=patch').split('=')[1]
@@ -605,6 +614,14 @@ async function main () {
     runStep('tests + coverage', NPM, ['test'])
 
     runStep('refresh coverage badges', ...nodeScript('update-coverage.js'))
+
+    if (SKIP_MUTATION) {
+      console.log('\n===== mutation score ===== skipped (--skip-mutation)')
+    } else {
+      // Measured on the clean, committed tree that is about to be released, so
+      // the record names the right commit. publish-badge.js picks it up below.
+      runStep('mutation score', ...nodeScript('mutation.js'))
+    }
 
     if (SKIP_BADGE) {
       console.log('\n===== publish badges ===== skipped (--skip-badge)')
