@@ -12,7 +12,7 @@
     "docs:update": "node bin/update-docs-static-parts.js",
     "update:packages": "node bin/update-packages.js",
     "update:check": "node bin/update-packages.js --dry-run",
-    "release": "node bin/release.js",
+    "release": "# USE THIS TO PUBLISH: tests + coverage, badges, build, tarball check, then version, npm publish and push. Needs a clean (committed) tree. Preview with release:check.\nnode bin/release.js",
     "release:check": "node bin/release.js --check",
     "github:sync": "bash scripts/github-sync.sh",
     "github:sync:dry": "bash scripts/github-sync.sh true"
