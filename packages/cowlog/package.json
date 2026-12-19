@@ -2,7 +2,7 @@
   "name": "cowlog",
   "private": false,
   "version": "1.7.36",
-  "description": "Development time logging for NodeJs",
+  "description": "Development-time console logging for Node.js that makes your debug messages easy to spot and trace back to their source.",
   "homepage": "https://github.com/dsl-toolkit/dsl-toolkit/tree/master/packages/cowlog",
   "keywords": [
     "log",

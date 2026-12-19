@@ -1,12 +1,11 @@
+# Cowlog
+
 <!--- destination qa rewrite begin -->
-### QA dsl-toolkit
 [![CI](https://github.com/dsl-toolkit/dsl-toolkit/actions/workflows/test.yml/badge.svg)](https://github.com/dsl-toolkit/dsl-toolkit/actions/workflows/test.yml)
 <!--- destination qa rewrite end -->
 <!--- coverage begin -->
 ![coverage: 100.0% lines](https://dsl-toolkit.github.io/dsl-toolkit/cowlog.svg)
 <!--- coverage end -->
-
-# Cowlog
 
 Cowlog is the product of the vidaxl.com engineering efforts. Helps you to debug
 your backend javascript code with less cognitive effort. It is a library that
