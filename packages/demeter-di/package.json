@@ -1,6 +1,6 @@
 {
   "name": "demeter-di",
-  "version": "1.8.67",
+  "version": "1.8.68",
   "description": "Lightweight dependency injection container for Node.js and the browser: constants, lazy singletons and factories wired by parameter name, sync or async.",
   "main": "./src/index.js",
   "module": "./dist/src/index.mjs",
@@ -100,7 +100,7 @@
     }
   },
   "dependencies": {
-    "dsl-framework": "^1.8.47",
+    "dsl-framework": "^1.8.48",
     "underscore": "^1.13.6"
   }
 }
