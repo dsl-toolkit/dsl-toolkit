@@ -1,7 +1,7 @@
 const _ = require('underscore')
 const dslf = require('dsl-framework')
 
-module.exports = (dslFrameworkParameters, results, loggerTool) => {
+module.exports = (dslFrameworkParameters, results, loggerTool, observers, dependencyNames) => {
   dslFrameworkParameters.data.returnArrayChunks = objectMapper(dslFrameworkParameters.data.returnArrayChunks)
   const parameters = require('./parameterGetter.js')(dslFrameworkParameters, loggerTool)
   const services = require('./servicesGetter.js')(dslFrameworkParameters, loggerTool)
@@ -9,7 +9,7 @@ module.exports = (dslFrameworkParameters, results, loggerTool) => {
   const composedStore = {}
 
   return require('./containerProxyFactory.js')
-  (results,factories, services, parameters, composedStore, loggerTool)}
+  (results,factories, services, parameters, composedStore, loggerTool, observers, dependencyNames)}
 
 
   const objectMapper = (returnArrayChunks) =>{

@@ -2,7 +2,7 @@ const arrify = require('./lib/arrify.js')
 // import functionArgumentsGeter  from 'get-function-arguments'
 const functionArgumentsGeter = require('../lib/function-parameters-parser.js')
 
-module.exports = (parameters, infoList, results, requireModuleInstance, proxy, loggerTool) => {
+module.exports = (parameters, infoList, results, requireModuleInstance, proxy, loggerTool, dependencyNames) => {
   const create = parameters.arguments('create', 'allEntries', [])
   create.length &&
   (() => {
@@ -25,6 +25,8 @@ module.exports = (parameters, infoList, results, requireModuleInstance, proxy, l
         })()
       infoList[createDetails[0]] = { head: '*di factory result* ' }
       infoList[createDetails[0] + 'Factory'] = { head: '*di factory* ' }
+
+      dependencyNames[createDetails[0]] = parameterNames
 
       returnObject[createDetails[0]] = () => factoryDefinition(
         ...parameterNames.map(dependecyName => proxy[dependecyName]))

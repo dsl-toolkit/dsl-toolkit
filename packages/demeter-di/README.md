@@ -6,6 +6,7 @@
 <!--- coverage begin -->
 ![coverage: 100.0% lines](https://dsl-toolkit.github.io/dsl-toolkit/demeter-di.svg)
 <!--- coverage end -->
+[![mutation score](https://dsl-toolkit.github.io/dsl-toolkit/demeter-di-mutation.svg)](https://dsl-toolkit.github.io/dsl-toolkit/#mutation)
 
 # What does it help you with?
 
@@ -359,7 +360,120 @@ This way, if a server is passed as an argument to the container function, it wil
 
 # TypeScript
 
-Types ship with the package: `ContainerFactory` names the `define` / `compose` / `create` commands, and calling the chain returns a `Container`. The declarations are hand-written rather than derived from dsl-framework — for the reasoning and for hints on typing your own language built on the engine, see [dsl-framework's TypeScript section](https://github.com/dsl-toolkit/dsl-toolkit/tree/master/packages/dsl-framework#typescript).
+Types ship with the package: `ContainerFactory` names the `define` / `compose` / `create` / `observe` / `stats` commands, and calling the chain returns a `Container`. The declarations are hand-written rather than derived from dsl-framework — for the reasoning and for hints on typing your own language built on the engine, see [dsl-framework's TypeScript section](https://github.com/dsl-toolkit/dsl-toolkit/tree/master/packages/dsl-framework#typescript).
+
+# Observing the container: observe and stats
+
+Both are opt-in. A container built without them does no extra work.
+
+## observe
+
+`observe` registers a listener that is called after every resolution, whether the name was read from outside or asked for by another service. The container only reports; a listener cannot change what is resolved.
+
+```js
+const container = containerFactoryFactory()
+  .observe(({ kind, name, requestedBy, cached }) =>
+    console.log(`${requestedBy || 'app'} -> ${name} (${kind}${cached ? ', cached' : ''})`))
+  .define('one', 1)
+  .compose('two', (one) => one + 1)()
+
+container.two
+// two -> one (define)
+// app -> two (compose)
+container.two
+// app -> two (compose, cached)
+```
+
+A dependency is reported before the service that asked for it, because it is resolved first.
+
+The listener receives one record:
+
+| field | meaning |
+| --- | --- |
+| `kind` | `'define'`, `'compose'` or `'create'` |
+| `name` | the name that was resolved |
+| `dependencies` | the names the service asked for; empty for a `define` |
+| `requestedBy` | the service that asked for it, or `null` when it was read from outside |
+| `cached` | `true` when a `compose` result was reused instead of built |
+| `duration` | milliseconds the service took, including the dependencies it had to build; `0` for a `define` and for a cached hit |
+| `value` | what was handed out |
+
+Things worth knowing:
+
+- `observe` can be chained several times. The listeners are called in the order they were registered.
+- For an async service `value` is the promise and `duration` only covers the synchronous part. The container does not wait; time the promise yourself if you need the full figure.
+- A service that throws is not reported.
+- Something that is not a function is rejected with a `TypeError` when the container is built.
+
+A listener is enough for a test spy:
+
+```js
+const resolved = []
+const container = containerFactoryFactory()
+  .observe(({ name }) => resolved.push(name))
+  .define('db', {})
+  .define('mailer', {})
+  .compose('report', (db) => ({ db }))()
+
+container.report
+
+console.log(resolved.includes('db'))     // Output: true
+console.log(resolved.includes('mailer')) // Output: false
+```
+
+Or for logging every failed async service in one place:
+
+```js
+.observe(({ name, value }) => {
+  if (value instanceof Promise) {
+    value.catch((error) => console.error(`service ${name} failed`, error))
+  }
+})
+```
+
+## stats
+
+`stats(true)` makes the container keep its own statistics, using the same hook. Read them at any time as `container._stats`.
+
+```js
+const container = containerFactoryFactory()
+  .stats(true)
+  .define('configUrl', 'https://api.example.com/config')
+  .define('spare', 'never used')
+  .compose('config', async (configUrl) => (await fetch(configUrl)).json())
+  .create('orders', async (config) => {
+    const { apiUrl } = await config
+    return (await fetch(`${apiUrl}/orders`)).json()
+  })()
+
+await container.orders
+await container.orders
+await container.orders
+
+console.log(container._stats)
+```
+
+```js
+{
+  totals: { resolutions: 7, cacheHits: 2, firstRunMs: 180.4, savedMs: 360.8 },
+  services: {
+    configUrl: { kind: 'define', resolutions: 1, requestedBy: ['config'] },
+    config: { kind: 'compose', resolutions: 3, cacheHits: 2, firstRunMs: 180.4, savedMs: 360.8, requestedBy: ['orders'] },
+    orders: { kind: 'create', resolutions: 3, totalMs: 512.9, requestedBy: [] }
+  },
+  unused: ['spare']
+}
+```
+
+How to read it:
+
+- `firstRunMs` is measured: the time of the one run that built a `compose` value, before it was cached. For an async service it runs until the promise settles, so read `_stats` after awaiting if you want the final number.
+- `savedMs` is an estimate: `cacheHits * firstRunMs`. It assumes that building the value again would have cost the same.
+- `totalMs` adds up every run of a `create`.
+- `resolutions` counts every read, including the ones services make for their dependencies.
+- `unused` lists the registered names that nothing resolved, from inside or outside. The older `container._unused` only sees reads from outside, so it also lists a name that is used purely as a dependency.
+
+Switching it on needs the argument. An empty call builds the container, so `.stats()` would end the chain early; write `.stats(true)`. `.stats(false)` switches it off again, which is handy for `.stats(process.env.NODE_ENV !== 'production')`. Without it, `container._stats` is `undefined`.
 
 # More intellectual munition for you
 TLDR begin;

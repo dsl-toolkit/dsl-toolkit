@@ -1,7 +1,7 @@
 const arrify = require('./lib/arrify.js')
 const functionArgumentsGeter = require('../lib/function-parameters-parser.js')
 
-module.exports = (parameters, infoList, results, requireModuleInstance, proxy, loggerTool) => {
+module.exports = (parameters, infoList, results, requireModuleInstance, proxy, loggerTool, dependencyNames) => {
   const composes = parameters.arguments('compose', 'allEntries', [])
 
   composes.length &&
@@ -21,6 +21,8 @@ module.exports = (parameters, infoList, results, requireModuleInstance, proxy, l
         loggerTool()('Used container items form the service definition function parameters', {referredServices:ret})
         return ret
       })()
+
+      dependencyNames[composeDetails[0]] = parameterNames
 
       composed[composeDetails[0]] = () =>
         service(...parameterNames.map(dependecyName => proxy[dependecyName]))

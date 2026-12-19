@@ -6,16 +6,18 @@ function getAllKeys (registeredKeys) {
   registeredKeys.forEach((kind) => allKeys = allKeys.concat(Object.keys(kind)))
   return allKeys}
 
-module.exports = (notHiddenVariablesReaches) => (baseProxy, containerKindData, registeredKeys) => new Proxy(baseProxy,{
+module.exports = (notHiddenVariablesReaches) => (baseProxy, containerKindData, registeredKeys, stats) => new Proxy(baseProxy,{
     get: (obj, prop) => {
-      const hidden = prop?.startsWith('_')
-      !hidden && (()=>notHiddenVariablesReaches[prop] = notHiddenVariablesReaches[prop] ?
-      notHiddenVariablesReaches[prop] + 1 : 1)()
+      // symbols reach a proxy too (iteration, inspection, string conversion);
+      // they are never container names and never hidden tags
+      if (typeof prop !== 'string') return obj[prop]
+      const hidden = prop.startsWith('_')
+      if (!hidden) notHiddenVariablesReaches[prop] = true
       if (hidden) {
-        const hiddenProp = prop?.substring(1)
-        const kindData = containerKindData?.includes(hiddenProp)
+        const hiddenProp = prop.substring(1)
+        const kindData = containerKindData.includes(hiddenProp)
         if (kindData) {
-          return registeredKeys[containerKindData?.indexOf(hiddenProp)]}
+          return registeredKeys[containerKindData.indexOf(hiddenProp)]}
         const wantAllKeys = hiddenProp === 'allKeys'
         if (wantAllKeys) {
           return getAllKeys(registeredKeys)}
@@ -31,6 +33,8 @@ module.exports = (notHiddenVariablesReaches) => (baseProxy, containerKindData, r
             (allKeysCnt[key] > 1) && duplicates.push(key)})
 
           return duplicates}
+        if (hiddenProp === 'stats') {
+          return stats ? stats.snapshot(getAllKeys(registeredKeys)) : undefined}
         const unused = hiddenProp === 'unused'
         if (unused) {
           const usedSoFar = Object.keys(notHiddenVariablesReaches)
