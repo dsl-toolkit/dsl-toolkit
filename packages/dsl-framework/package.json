@@ -1,6 +1,6 @@
 {
   "name": "dsl-framework",
-  "version": "1.8.46",
+  "version": "1.8.47",
   "description": "Build small JavaScript DSLs: chain commands with labeled, order-free arguments and interpret the recorded sequence in one callback.",
   "main": "./src/index.js",
   "module": "./dist/src/index.mjs",
