@@ -1,5 +1,6 @@
+# demeter-di
+
 <!--- destination qa rewrite begin -->
-### QA dsl-toolkit
 [![CI](https://github.com/dsl-toolkit/dsl-toolkit/actions/workflows/test.yml/badge.svg)](https://github.com/dsl-toolkit/dsl-toolkit/actions/workflows/test.yml)
 <!--- destination qa rewrite end -->
 <!--- coverage begin -->
@@ -144,6 +145,98 @@ console.log(container.GOLDEN_RATIO); // Output: 1.618
 
 In this way, you can separate your constants from the services and manage them easily, making your code more readable and maintainable.
 
+# Async services and promises
+
+A service can be an `async` function, or any function that returns a promise. The container has no special async API and never awaits anything for you: it stores and hands out exactly what your function returns. For an async service that is a promise, and that one rule explains everything below.
+
+## compose: one promise, shared by everyone
+
+`compose` evaluates a service once and keeps the result. For an async service the result it keeps is the promise, so the async work starts the first time the service is referred to, runs once, and every consumer awaits the same promise. This is all you need for one-time async initialisation such as loading a remote configuration or opening a database connection.
+
+```js
+const container = containerFactoryFactory()
+  .define('configUrl', 'https://api.example.com/config')
+  .compose('config', async (configUrl) => {
+    console.log('fetching config')
+    const response = await fetch(configUrl)
+    if (!response.ok) throw new Error(`config request failed: ${response.status}`)
+    return response.json()
+  })()
+
+const [a, b] = await Promise.all([container.config, container.config]) // Output: fetching config (only once)
+console.log(a === b) // Output: true
+```
+
+No request is sent until `container.config` is first read. Concurrent callers do not race each other, because they all receive the same promise.
+
+## Dependencies arrive as promises
+
+When a service depends on an async service, it receives the promise, not the resolved value. Await it inside your service:
+
+```js
+const container = containerFactoryFactory()
+  .define('configUrl', 'https://api.example.com/config')
+  .compose('config', async (configUrl) => (await fetch(configUrl)).json())
+  .compose('users', async (config) => {
+    const { apiUrl } = await config
+    const response = await fetch(`${apiUrl}/users`)
+    return response.json()
+  })()
+
+const users = await container.users
+```
+
+Forgetting the `await config` is the most common mistake: `config.apiUrl` would be `undefined`, because `config` is a promise.
+
+A service that only passes the dependency on does not have to be async itself. It can return a function that awaits later:
+
+```js
+.compose('findUser', (config) => async (id) => {
+  const { apiUrl } = await config
+  const response = await fetch(`${apiUrl}/users/${id}`)
+  return response.json()
+})
+```
+
+`container.findUser` is then a plain function, and `await container.findUser(42)` fetches one user.
+
+## A failed compose stays failed
+
+A rejected promise is kept just like a fulfilled one. If the `config` request above fails, every later `container.config` returns the same rejected promise, and the service function is not called again.
+
+For something that should fail fast at startup, that is what you want. When you need a retry, use `create`.
+
+## create: a new promise on every access
+
+`create` evaluates on every access, so an async factory starts the work again and returns a new promise each time. Use it for per-request work and for anything that should be attempted again after a failure.
+
+```js
+const container = containerFactoryFactory()
+  .define('configUrl', 'https://api.example.com/config')
+  .compose('config', async (configUrl) => (await fetch(configUrl)).json())
+  .create('orders', async (config) => {
+    const { apiUrl } = await config
+    const response = await fetch(`${apiUrl}/orders`)
+    return response.json()
+  })()
+
+const now = await container.orders
+const later = await container.orders // fetches the orders again, the config is still fetched only once
+```
+
+## Await what you start
+
+Reading a service starts its work, but an error only reaches you if you await the promise or attach a `catch`. A bare `container.init` on its own line is a floating promise, and a failure inside it becomes an unhandled rejection.
+
+```js
+await container.init
+// or, where top-level await is not available
+container.init.catch((error) => {
+  console.error(error)
+  process.exit(1)
+})
+```
+
 # Important fact about writing tests with the demeter-di
 
 you can override the existing functionality of a service for testing purposes by simply redefining the service with the create method of the container factory.
@@ -259,10 +352,10 @@ const container = (server = false) => containerFactoryFactory()
     console.log('Server running on %s', server.info.uri);
   })();
 
-container().init;
+await container().init;
 ```
 
-This way, if a server is passed as an argument to the container function, it will be used instead of creating a new Hapi server. Also, `container().init` is called at the end, to start the server and handle the routes.
+This way, if a server is passed as an argument to the container function, it will be used instead of creating a new Hapi server. Also, `container().init` is awaited at the end, to start the server and handle the routes. `init` is an async service, so reading it returns a promise; awaiting it means a failed `server.start()` is reported instead of becoming an unhandled rejection. See [Async services and promises](#async-services-and-promises).
 
 # TypeScript
 
