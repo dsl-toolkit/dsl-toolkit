@@ -1,12 +1,11 @@
+# dsl-framework
+
 <!--- destination qa rewrite begin -->
-### QA dsl-toolkit
 [![CI](https://github.com/dsl-toolkit/dsl-toolkit/actions/workflows/test.yml/badge.svg)](https://github.com/dsl-toolkit/dsl-toolkit/actions/workflows/test.yml)
 <!--- destination qa rewrite end -->
 <!--- coverage begin -->
 ![coverage: 100.0% lines](https://dsl-toolkit.github.io/dsl-toolkit/dsl-framework.svg)
 <!--- coverage end -->
-
-# dsl-framework
 
 **Labeled, order-free arguments and inspectable command sequences for JavaScript.**
 
@@ -312,6 +311,68 @@ const fetchUser = dsl(async (error, program) => {
 
 const profile = await fetchUser.id(42)()
 ```
+
+The framework does nothing with promises itself: the terminal `()` returns exactly what the callback returns. A few consequences are worth knowing.
+
+**The terminal `()` is what starts the work.** Without it you are awaiting the chain, which is not a promise, so `await` hands the chain straight back and no request is sent:
+
+```js
+const profile = await fetchUser.id(42)   // still the chain, nothing was fetched
+const profile = await fetchUser.id(42)() // the profile
+```
+
+To keep that mistake harmless, `then` is never recorded as a command. It reads as `undefined`, so a chain is never mistaken for a thenable. It also means your language cannot have a command called `then`.
+
+**An `async` callback rejects, it does not throw.** Validation that throws inside an `async` callback surfaces when the promise is awaited, not at the terminal call:
+
+```js
+const fetchUser = dsl(async (error, program) => {
+  if (!program.command.has('id')) {
+    throw new Error('id is required')
+  }
+  const response = await fetch(`https://example.com/users/${program.arguments('id', 'firstArgument')}`)
+  return response.json()
+})
+
+const pending = fetchUser()   // does not throw
+await pending                 // rejects: id is required
+```
+
+If you want a malformed program to fail at the call site, keep the callback synchronous, validate first, and return the promise:
+
+```js
+const fetchUser = dsl((error, program) => {
+  if (!program.command.has('id')) {
+    throw new Error('id is required')
+  }
+  const id = program.arguments('id', 'firstArgument')
+  return fetch(`https://example.com/users/${id}`).then(response => response.json())
+})
+
+fetchUser()   // throws: id is required
+```
+
+**Real-time calls are not awaited.** A `run` handler may be `async`, but the engine only collects what it returns, so `program.effects` holds promises and the callback starts before they settle. Wait for them in the callback:
+
+```js
+const factory = dslFramework
+  .registerRealTimeCall('load', {
+    run: async ({ arguments: [url] }) => {
+      const response = await fetch(url)
+      return response.json()
+    }
+  })
+  ()
+
+const app = factory(async (error, program) => Promise.all(program.effects))
+
+const [users, orders] = await app
+  .load('https://example.com/users')
+  .load('https://example.com/orders')
+  ()
+```
+
+Both requests are started in the order written and run concurrently. A rejection nobody awaits is an unhandled rejection, so a callback that ignores `program.effects` also ignores their failures. `resolve` must stay synchronous: it has to return the argument array, not a promise of one.
 
 ### Reusing a program as a template
 
