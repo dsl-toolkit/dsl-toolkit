@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsl-toolkit/dsl-toolkit — coverage and mutation score</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 3rem; color: #1a1917; }
+  table { border-collapse: collapse; }
+  td, th { padding: .3rem 1.2rem .3rem 0; text-align: left; }
+  th { font-weight: 600; border-bottom: 1px solid #ccc; }
+  td.num { font-variant-numeric: tabular-nums; }
+  img { height: 20px; vertical-align: middle; }
+  code { color: #555; }
+  .trend { display: block; margin: .5rem 0; border-bottom: 1px solid #ccc; }
+</style>
+</head>
+<body>
+<h1>dsl-toolkit/dsl-toolkit</h1>
+<h2>Coverage</h2>
+<table>
+  <tr><td>whole project</td><td><img src="coverage.svg" alt="whole project coverage"></td><td><code>coverage.svg</code></td></tr>
+  <tr><td>cowlog</td><td><img src="cowlog.svg" alt="cowlog coverage"></td><td><code>cowlog.svg</code></td></tr>
+  <tr><td>demeter-di</td><td><img src="demeter-di.svg" alt="demeter-di coverage"></td><td><code>demeter-di.svg</code></td></tr>
+  <tr><td>directory-fixture-provider</td><td><img src="directory-fixture-provider.svg" alt="directory-fixture-provider coverage"></td><td><code>directory-fixture-provider.svg</code></td></tr>
+  <tr><td>dsl-framework</td><td><img src="dsl-framework.svg" alt="dsl-framework coverage"></td><td><code>dsl-framework.svg</code></td></tr>
+  <tr><td>generic-text-linker</td><td><img src="generic-text-linker.svg" alt="generic-text-linker coverage"></td><td><code>generic-text-linker.svg</code></td></tr>
+</table>
+<h2 id="mutation">Mutation score</h2>
+<p>One row per <code>npm run test:mutation</code> run, newest first. A <code>+</code> after the commit
+means the package had uncommitted source or test changes. Raw data: <a href="mutation-history.json">mutation-history.json</a>.</p>
+<h3>demeter-di <img src="demeter-di-mutation.svg" alt="demeter-di mutation score"></h3>
+<svg class="trend" width="240" height="48" viewBox="0 0 240 48" role="img" aria-label="mutation score over 3 run(s), latest 96.8%"><polyline fill="none" stroke="#2a78c2" stroke-width="2" points="4.0,13.1 120.0,5.3 236.0,5.3"/><circle cx="236.0" cy="5.3" r="3" fill="#2a78c2"/></svg>
+<table>
+  <tr><th>measured (UTC)</th><th>score</th><th>killed</th><th>timeout</th><th>survived</th><th>not covered</th><th>version</th><th>commit</th></tr>
+  <tr><td>2026-12-19 20:12:04</td><td class="num">96.84%</td><td class="num">490</td><td class="num">0</td><td class="num">16</td><td class="num">0</td><td>1.8.68</td><td><code>e1a1d88</code></td></tr>
+  <tr><td>2026-12-19 19:51:47</td><td class="num">96.64%</td><td class="num">489</td><td class="num">0</td><td class="num">17</td><td class="num">0</td><td>1.8.67</td><td><code>749c8a1+</code></td></tr>
+  <tr><td>2026-12-19 19:27:58</td><td class="num">77.17%</td><td class="num">306</td><td class="num">5</td><td class="num">92</td><td class="num">0</td><td>1.8.67</td><td><code>749c8a1</code></td></tr>
+</table>
+<h3>dsl-framework <img src="dsl-framework-mutation.svg" alt="dsl-framework mutation score"></h3>
+<svg class="trend" width="240" height="48" viewBox="0 0 240 48" role="img" aria-label="mutation score over 3 run(s), latest 94.3%"><polyline fill="none" stroke="#2a78c2" stroke-width="2" points="4.0,7.6 120.0,6.3 236.0,6.3"/><circle cx="236.0" cy="6.3" r="3" fill="#2a78c2"/></svg>
+<table>
+  <tr><th>measured (UTC)</th><th>score</th><th>killed</th><th>timeout</th><th>survived</th><th>not covered</th><th>version</th><th>commit</th></tr>
+  <tr><td>2026-12-19 20:12:37</td><td class="num">94.29%</td><td class="num">441</td><td class="num">5</td><td class="num">27</td><td class="num">0</td><td>1.8.48</td><td><code>e1a1d88</code></td></tr>
+  <tr><td>2026-12-19 19:52:22</td><td class="num">94.29%</td><td class="num">441</td><td class="num">5</td><td class="num">27</td><td class="num">0</td><td>1.8.47</td><td><code>749c8a1+</code></td></tr>
+  <tr><td>2026-12-19 19:28:27</td><td class="num">90.91%</td><td class="num">425</td><td class="num">5</td><td class="num">43</td><td class="num">0</td><td>1.8.47</td><td><code>749c8a1</code></td></tr>
+</table>
+<p><a href="https://github.com/dsl-toolkit/dsl-toolkit">Repository</a></p>
+</body>
+</html>
