@@ -12,3 +12,5 @@ tmp
 npm-minor-hash
 .vscode/
 .npmrc
+.stryker-tmp/
+reports/

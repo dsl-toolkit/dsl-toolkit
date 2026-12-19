@@ -5,6 +5,7 @@
   "scripts": {
     "test": "PROD=true NX_SKIP_NX_CACHE=true npx nyc --reporter=lcov --reporter=clover --reporter=text --reporter=json-summary --cache npx lerna run test-common",
     "test:coverage-gate": "npm test --workspace=dsl-framework && npm test --workspace=demeter-di && npm test --workspace=cowlog",
+    "test:mutation": "node bin/mutation.js",
     "coverage:update": "node bin/update-coverage.js",
     "coverage": "npm test && npm run coverage:update",
     "coverage:publish": "node bin/publish-badge.js",
@@ -54,5 +55,9 @@
   },
   "workspaces": [
     "packages/*"
-  ]
+  ],
+  "devDependencies": {
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/mocha-runner": "^10.2.0"
+  }
 }

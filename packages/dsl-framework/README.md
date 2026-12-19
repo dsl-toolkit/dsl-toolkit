@@ -6,6 +6,7 @@
 <!--- coverage begin -->
 ![coverage: 100.0% lines](https://dsl-toolkit.github.io/dsl-toolkit/dsl-framework.svg)
 <!--- coverage end -->
+[![mutation score](https://dsl-toolkit.github.io/dsl-toolkit/dsl-framework-mutation.svg)](https://dsl-toolkit.github.io/dsl-toolkit/#mutation)
 
 **Labeled, order-free arguments and inspectable command sequences for JavaScript.**
 
