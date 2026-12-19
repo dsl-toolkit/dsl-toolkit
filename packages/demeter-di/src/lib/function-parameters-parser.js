@@ -1,16 +1,15 @@
-// use loggertool here too
-const debug=()=>{}
-
 const COMMENTS = /((\/\/.*$)|(\/\*[\s\S]*?\*\/))/mg
 const SPACES = /\s/mg
 const NEW_LINES = /\r?\n|\r/mg
-const ASYNC = /^\s*async(\s*|\()(?!\s*\=)/
-const ES6_STATIC = /static.*$/mg
+// The `async` keyword, not a name that merely starts with it (`asyncStorage`)
+// and not a parameter that is itself called `async` (`async => ...`).
+const ASYNC = /^\s*async(?:\s+|(?=\())(?!\s*=)/
+// The `static` keyword in front of a class method, not a name containing it
+// (`staticPath`).
+const ES6_STATIC = /^\s*static\s+/
 const nonVarChars = ['=', '(', ')', ',']
 function* matchNexter(string) {
-    debug(`Chopping ${string}`)
     function updateIndex(stringIndex) {
-        debug(`Updating index starting at: ${stringIndex}`)
         return indexes.map((foundAt, i) => {
             if (foundAt === stringIndex) {
                 return string.indexOf(nonVarChars[i], foundAt + 1)
@@ -27,7 +26,6 @@ function* matchNexter(string) {
     let index = 0
     while (index !== Infinity) {
         const nextIndex = minIndex()
-        debug(`String: ${string}\nIndexes: ${indexes}\nIndex: ${index}\nNextIndex: ${nextIndex}`)
         if (nextIndex !== Infinity) {
             const subString = string.slice(index, nextIndex)
             const ret = {
@@ -35,7 +33,6 @@ function* matchNexter(string) {
                 start: index,
                 end: nextIndex
             }
-            debug(ret)
             yield ret
         }
         else {
@@ -45,7 +42,6 @@ function* matchNexter(string) {
                 start: index,
                 end: string.length
             }
-            debug(ret)
             yield ret
         }
         index = nextIndex
@@ -70,59 +66,42 @@ function parse(input) {
     }
     const vars = []
     if (value && value.subString && value.subString.length) {
-        debug(`Pushing ${value.subString} to vars to start`)
         vars.push(value.subString)
     }
-    debug(`Starting var: ${vars}`)
     next = gen.next()
     value = next.value
     while (value !== undefined && !argsEnded) {
-        debug(`Continuing with ${value.subString}`)
         const firstChar = value.subString[0]
-        debug(`firstChar: ${firstChar}`)
-        debug(`firstVar: ${firstVar}`)
-        debug(`argsEnded: ${argsEnded}`)
-        debug(`depth: ${JSON.stringify(depth)}`)
-        debug(`Current vars: ${vars}`)
         if (firstChar === '=') {
             if (value.subString[1] === '>' && depth.defaultParams === 0) {
-                debug('Found =>')
                 argsEnded = true
             }
             else {
-                debug('Found =')
                 depth.defaultParams++
             }
         }
         else if (firstChar === '(' && !firstVar && vars.length) {
             firstVar = true
-            debug('Found (')
             depth.parenthesis++
         }
         else if (firstChar === '(' && firstVar) {
-            debug(`Removing function name from vars`)
             vars.pop()
             const newVar = value.subString.slice(1)
             if (newVar.length) {
-                debug(`Pushing to vars: ${newVar}`)
                 vars.push(newVar)
             }
             firstVar = false
         }
         else if (firstChar === ')' && depth.parenthesis > 0) {
-            debug('Found )')
             depth.parenthesis--
         }
         else if (firstChar === ')' && depth.parenthesis === 0) {
-            debug('Found ) and we are done')
             argsEnded = true
         }
         else {
             const newVar = value.subString.slice(1)
-            debug(`Found '${newVar}'`)
             if (depth.parenthesis === 0) {
                 depth.defaultParams = 0
-                debug(`Pushing to vars: ${newVar}`)
                 vars.push(newVar)
             }
         }

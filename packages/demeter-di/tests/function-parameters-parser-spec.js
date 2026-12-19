@@ -156,3 +156,88 @@ describe('function-parameters-parser', function () {
     })
   })
 })
+
+describe('function-parameters-parser: signatures given as source text', function () {
+  const cases = [
+    // default values
+    ['(a = 1, b) => a', ['a', 'b']],
+    ['(a = 1, b = 2, c) => a', ['a', 'b', 'c']],
+    ['(a = 1) => a', ['a']],
+    ['(a = "x", b) => 1', ['a', 'b']],
+    ['function (a = (1 + 2), b) {}', ['a', 'b']],
+    ['(a = (1), b) => 1', ['a', 'b']],
+    ['(a = 1, b = (2), c) => 1', ['a', 'b', 'c']],
+    ['(a = fn(1, 2), b) => a', ['a', 'b']],
+    // an arrow inside a default value does not end the parameter list
+    ['(a = () => 1, b) => a', ['a', 'b']],
+    ['function (a = b => b, c) {}', ['a', 'c']],
+    // only the outermost function counts
+    ['a => b => c', ['a']],
+    ['(a) => (b, c) => 1', ['a']],
+    ['(a, b = 1) => (c) => 2', ['a', 'b']],
+    ['function (a) { return (b) => b }', ['a']],
+    ['function (a, b) { return async () => 1 }', ['a', 'b']],
+    // no whitespace at all
+    ['x=>x', ['x']],
+    ['function(a,b){}', ['a', 'b']],
+    ['()=>1', []],
+    // line endings inside the list
+    ['(a,\n b) => a', ['a', 'b']],
+    ['(a,\r\n b) => a', ['a', 'b']],
+    ['(a,\r b) => a', ['a', 'b']],
+    // comments
+    ['(a /* x */, b /* y, z */) => 1', ['a', 'b']],
+    ['(a, b) => { // note (c, d)\n }', ['a', 'b']],
+    // rest parameters keep their dots
+    ['(...rest) => 1', ['...rest']],
+    ['(a, ...rest) => 1', ['a', '...rest']],
+    // the async keyword, in every spelling
+    ['async a => a', ['a']],
+    ['async(a, b) => a', ['a', 'b']],
+    ['  async  (a) => a', ['a']],
+    ['async function (a) {}', ['a']],
+    ['async function named(a, b) {}', ['a', 'b']],
+    // ...and names that only look like it
+    ['async => async', ['async']],
+    ['async  => 1', ['async']],
+    ['(async, b) => 1', ['async', 'b']],
+    ['(a, async) => 1', ['a', 'async']],
+    ['asyncStorage => 1', ['asyncStorage']],
+    ['(asyncStorage, b) => 1', ['asyncStorage', 'b']],
+    // the static keyword of a class method, and names that only contain it
+    ['static method(a, b) {}', ['a', 'b']],
+    ['  static   method(a) {}', ['a']],
+    ['method(a, b) {}', ['a', 'b']],
+    ['(staticPath, b) => 1', ['staticPath', 'b']],
+    ['(a, staticFiles) => 1', ['a', 'staticFiles']],
+    ['staticPath => 1', ['staticPath']],
+    // what follows the arrow or the closing parenthesis is body, not parameters
+    ['a => fn(b, c)', ['a']],
+    ['a => [b, c]', ['a']],
+    ['a => ({ b, c })', ['a']],
+    ['function (a) { return fn(b, c) }', ['a']],
+    ['(a) => fn(b, c)', ['a']],
+    ['static a', ['a']],
+    // degenerate input
+    ['', []],
+    ['a', ['a']]
+  ]
+
+  cases.forEach(function ([source, expected]) {
+    it(JSON.stringify(source) + ' -> ' + JSON.stringify(expected), function () {
+      assert.deepStrictEqual(parse(source), expected)
+    })
+  })
+
+  it('resolves dependencies whose names contain static or start with async', function () {
+    const { containerFactoryFactory } = require('../src/index.js')
+    const container = containerFactoryFactory()
+      .define('staticPath', '/public')
+      .define('asyncStorage', 'storage')
+      .compose('fromStatic', (staticPath) => staticPath)
+      .compose('fromAsync', asyncStorage => asyncStorage)()
+
+    assert.strictEqual(container.fromStatic, '/public')
+    assert.strictEqual(container.fromAsync, 'storage')
+  })
+})
